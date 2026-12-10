@@ -1,0 +1,427 @@
+
+
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>Bible Bingo | Join Game</title>
+
+<style>
+
+* {
+
+  box-sizing: border-box;
+
+}
+
+body {
+
+  background: #f7f3e9;
+
+  color: #243e32;
+
+  font-family: Arial, sans-serif;
+
+  margin: 0;
+
+  padding: 24px;
+
+  text-align: center;
+
+}
+
+main {
+
+  max-width: 500px;
+
+  margin: 30px auto;
+
+}
+
+h1 {
+
+  font-family: Georgia, serif;
+
+  font-size: 46px;
+
+  margin: 20px 0 10px;
+
+}
+
+.subtitle {
+
+  font-size: 12px;
+
+  letter-spacing: 3px;
+
+  line-height: 1.8;
+
+}
+
+.panel {
+
+  background: white;
+
+  border: 1px solid #c7b68d;
+
+  border-radius: 14px;
+
+  padding: 25px;
+
+  margin: 30px 0;
+
+}
+
+label {
+
+  display: block;
+
+  text-align: left;
+
+  font-weight: bold;
+
+  margin: 20px 0 8px;
+
+}
+
+input {
+
+  width: 100%;
+
+  padding: 15px;
+
+  border: 1px solid #c7b68d;
+
+  border-radius: 8px;
+
+  font-size: 16px;
+
+  background: #fdfcf8;
+
+  color: #243e32;
+
+}
+
+#gameCode {
+
+  text-transform: uppercase;
+
+  letter-spacing: 3px;
+
+}
+
+button {
+
+  width: 100%;
+
+  padding: 16px;
+
+  border: none;
+
+  border-radius: 8px;
+
+  background: #d9b75f;
+
+  color: #243e32;
+
+  font-size: 17px;
+
+  font-weight: bold;
+
+  cursor: pointer;
+
+  margin-top: 22px;
+
+}
+
+.secondary {
+
+  background: transparent;
+
+  border: 1px solid #243e32;
+
+}
+
+.notice {
+
+  font-size: 13px;
+
+  line-height: 1.6;
+
+  color: #626b60;
+
+}
+
+.status {
+
+  background: #f7f3e9;
+
+  padding: 20px;
+
+  border-radius: 8px;
+
+  margin: 20px 0;
+
+  line-height: 1.6;
+
+}
+
+footer {
+
+  margin-top: 35px;
+
+  font-size: 12px;
+
+}
+
+a {
+
+  color: #243e32;
+
+}
+
+[hidden] {
+
+  display: none !important;
+
+}
+
+</style>
+
+</head>
+
+<body>
+
+<main>
+
+<p class="subtitle">
+
+FAITH • FELLOWSHIP • FUN
+
+</p>
+
+<h1>Bible Bingo</h1>
+
+<p class="subtitle">
+
+KNOW THE WORD. PLAY TOGETHER.
+
+</p>
+
+<div class="panel" id="joinPanel">
+
+<h2>Join a Game</h2>
+
+<form id="joinForm">
+
+<label for="playerName">Your Name</label>
+
+<input
+
+  id="playerName"
+
+  type="text"
+
+  placeholder="Enter your name"
+
+  maxlength="40"
+
+  required
+
+>
+
+<label for="gameCode">Game Code</label>
+
+<input
+
+  id="gameCode"
+
+  type="text"
+
+  placeholder="Enter game code"
+
+  maxlength="6"
+
+  minlength="4"
+
+  pattern="[A-Za-z0-9]{4,6}"
+
+  autocapitalize="characters"
+
+  autocomplete="off"
+
+  required
+
+>
+
+<button type="submit">
+
+Join Game
+
+</button>
+
+</form>
+
+<p class="notice">
+
+Your host will provide your game code.
+
+</p>
+
+<p class="notice">
+
+Preview Mode: Live multiplayer is not connected yet.
+
+</p>
+
+</div>
+
+<div class="panel" id="waitingPanel" hidden>
+
+<h2 id="welcome"></h2>
+
+<p>Game Code</p>
+
+<h2 id="displayCode"></h2>
+
+<div class="status">
+
+<strong>Waiting Room Preview</strong>
+
+<p>
+
+This is where you will wait for the host
+
+to start the game.
+
+</p>
+
+</div>
+
+<p class="notice">
+
+Live game connections are coming soon.
+
+</p>
+
+<button onclick="openCard()">
+
+Preview My Bingo Card
+
+</button>
+
+<button class="secondary"
+
+onclick="leaveGame()">
+
+Leave Game
+
+</button>
+
+</div>
+
+<p>
+
+Learn. Connect. Grow in God's Word.
+
+</p>
+
+<footer>
+
+<p>Created by ICanMakeThat</p>
+
+<p>
+
+<a href="host.html">Host Control Panel</a>
+
+</p>
+
+</footer>
+
+</main>
+
+<script>
+
+const joinForm =
+
+document.getElementById("joinForm");
+
+joinForm.addEventListener("submit", function(event) {
+
+  event.preventDefault();
+
+  const name =
+
+  document.getElementById("playerName").value.trim();
+
+  const code =
+
+  document.getElementById("gameCode")
+
+  .value.trim().toUpperCase();
+
+  if (!name) {
+
+    alert("Please enter your name.");
+
+    return;
+
+  }
+
+  if (!/^[A-Z0-9]{4,6}$/.test(code)) {
+
+    alert("Please enter a valid game code.");
+
+    return;
+
+  }
+
+  document.getElementById("welcome").textContent =
+
+  "Welcome, " + name + "!";
+
+  document.getElementById("displayCode").textContent =
+
+  code;
+
+  document.getElementById("joinPanel").hidden =
+
+  true;
+
+  document.getElementById("waitingPanel").hidden =
+
+  false;
+
+});
+
+function openCard() {
+
+  window.location.href = "index.html";
+
+}
+
+function leaveGame() {
+
+  document.getElementById("waitingPanel").hidden =
+
+  true;
+
+  document.getElementById("joinPanel").hidden =
+
+  false;
+
+  joinForm.reset();
+
+}
+
+</script>
+
+</body>
+
+</html>
