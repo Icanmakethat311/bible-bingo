@@ -1,5 +1,55 @@
 
 
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>Bible Bingo | Live Host</title>
+
+<style>
+
+* {
+
+  box-sizing: border-box;
+
+}
+
+body {
+
+  background: #f7f3e9;
+
+  color: #243e32;
+
+  font-family: Arial, sans-serif;
+
+  margin: 0;
+
+  padding: 18px;
+
+  text-align: center;
+
+}
+
+main {
+
+  max-width: 650px;
+
+  margin: auto;
+
+}
+
+h1 {
+
+  font-family: Georgia, serif;
+
+  font-size: 42px;
+
   margin-bottom: 5px;
 
 }
@@ -9,6 +59,8 @@
   font-size: 12px;
 
   letter-spacing: 3px;
+
+  line-height: 1.8;
 
 }
 
@@ -26,27 +78,23 @@
 
 }
 
-#question {
+input, button {
 
-  font-size: 26px;
+  width: 100%;
 
-  line-height: 1.4;
+  padding: 15px;
 
-}
+  border-radius: 8px;
 
-#answer {
+  font-size: 16px;
 
-  font-size: 32px;
-
-  color: #8b651e;
-
-  font-weight: bold;
+  margin: 6px 0;
 
 }
 
-#scripture {
+input {
 
-  font-size: 15px;
+  border: 1px solid #c7b68d;
 
 }
 
@@ -58,19 +106,9 @@ button {
 
   border: none;
 
-  border-radius: 8px;
-
-  padding: 16px;
-
-  font-size: 16px;
-
   font-weight: bold;
 
   cursor: pointer;
-
-  width: 100%;
-
-  margin: 5px 0;
 
 }
 
@@ -110,7 +148,39 @@ button:disabled {
 
 }
 
-#called {
+#gameCode {
+
+  font-size: 46px;
+
+  letter-spacing: 6px;
+
+  font-weight: bold;
+
+  color: #8b651e;
+
+  margin: 15px 0;
+
+}
+
+#question {
+
+  font-size: 26px;
+
+  line-height: 1.4;
+
+}
+
+#answer {
+
+  color: #8b651e;
+
+  font-size: 32px;
+
+  font-weight: bold;
+
+}
+
+#players, #called {
 
   display: flex;
 
@@ -122,17 +192,35 @@ button:disabled {
 
 }
 
-.word {
+.tag {
 
   background: #243e32;
 
   color: white;
 
-  border-radius: 6px;
+  border-radius: 7px;
 
-  padding: 8px 12px;
+  padding: 9px 12px;
 
-  font-size: 13px;
+  overflow-wrap: anywhere;
+
+}
+
+.notice {
+
+  font-size: 14px;
+
+  line-height: 1.6;
+
+  overflow-wrap: anywhere;
+
+}
+
+#message {
+
+  white-space: pre-wrap;
+
+  color: #795b24;
 
 }
 
@@ -144,9 +232,9 @@ footer {
 
 }
 
-a {
+[hidden] {
 
-  color: #243e32;
+  display: none !important;
 
 }
 
@@ -162,9 +250,103 @@ a {
 
 <h1>Bible Bingo</h1>
 
-<p class="subtitle">HOST CONTROL PANEL</p>
+<p class="subtitle">LIVE HOST CONTROL PANEL</p>
 
-<>Local Host
+<p id="message" class="notice" role="status">
+
+Connecting to Firebase...
+
+</p>
+
+<section id="loginPanel" class="panel">
+
+<h2>Host Login</h2>
+
+<form id="loginForm">
+
+<input id="email" type="email"
+
+placeholder="Host email"
+
+autocomplete="username" required>
+
+<input id="password" type="password"
+
+placeholder="Host password"
+
+autocomplete="current-password" required>
+
+<button id="loginButton" disabled>
+
+Sign In
+
+</button>
+
+</form>
+
+</section>
+
+<section id="hostPanel" hidden>
+
+<div class="panel">
+
+<h2>Game Management</h2>
+
+<button id="createButton" class="gold">
+
+Create New Game
+
+</button>
+
+<input id="resumeCode"
+
+placeholder="Existing game code"
+
+maxlength="6"
+
+autocapitalize="characters">
+
+<button id="resumeButton" class="secondary">
+
+Resume Existing Game
+
+</button>
+
+<div id="gameDetails" hidden>
+
+<p>Share this game code with your players</p>
+
+<div id="gameCode"></div>
+
+<button id="copyButton" class="secondary">
+
+Copy Game Code
+
+</button>
+
+<p id="gameStatus"></p>
+
+<p id="playerCount">0 players joined</p>
+
+<div id="players"></div>
+
+<button id="startButton" class="gold">
+
+Start Game
+
+</button>
+
+<button id="endButton" class="secondary">
+
+End Game
+
+</button>
+
+</div>
+
+</div>
+
+<section id="questionPanel" hidden>
 
 <div class="panel">
 
@@ -172,9 +354,7 @@ a {
 
 <h2 id="question"></h2>
 
-<button id="reveal" class="gold"
-
-onclick="revealAnswer()">
+<button id="revealButton" class="gold">
 
 Reveal Answer
 
@@ -182,9 +362,9 @@ Reveal Answer
 
 <div id="answerArea" hidden>
 
-  <p id="answer"></p>
+<p id="answer"></p>
 
-  <p id="scripture"></p>
+<p id="scripture"></p>
 
 </div>
 
@@ -192,13 +372,13 @@ Reveal Answer
 
 <div class="controls">
 
-<button id="previous" onclick="move(-1)">
+<button id="previousButton">
 
 Previous
 
 </button>
 
-<button id="next" onclick="move(1)">
+<button id="nextButton">
 
 Next Question
 
@@ -210,29 +390,31 @@ Next Question
 
 <h2>Called Answers</h2>
 
-<p id="count">0 of 49</p>
+<p id="calledCount"></p>
 
 <div id="called"></div>
 
 </div>
 
-<button class="secondary" onclick="newRound()">
+</section>
 
-Start New Round
+<button id="logoutButton" class="secondary">
+
+Sign Out
 
 </button>
 
-<p>
+</section>
 
-<a href="index.html">Open Player Card</a>
+<footer>
 
-</p>
+Created by ICanMakeThat
 
-<footer>Created by ICanMakeThat</footer>
+</footer>
 
 </main>
 
-<script>
+<script type="module">
 
 const questions = [
 
@@ -434,17 +616,37 @@ const questions = [
 
 ];
 
+const $ = id => document.getElementById(id);
+
+let auth, db, isHost;
+
+let ref, set, get, onValue;
+
+let runTransaction;
+
+let signInWithEmailAndPassword, signOut;
+
+let gameCode = "";
+
 let deck = [];
 
-let position = 0;
+let state = null;
 
-let called = new Set();
+let unsubscribePlayers = null;
+
+let busy = false;
+
+function message(text) {
+
+  $("message").textContent = text;
+
+}
 
 function shuffle(items) {
 
   const result = [...items];
 
-  for(let i = result.length - 1; i > 0; i--) {
+  for (let i = result.length - 1; i > 0; i--) {
 
     const j = Math.floor(Math.random() * (i + 1));
 
@@ -458,76 +660,630 @@ function shuffle(items) {
 
 }
 
-function startRound() {
+function generateCode() {
 
-  deck = shuffle(questions);
+  const letters = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
-  position = 0;
+  const numbers = crypto.getRandomValues(
 
-  called = new Set();
+    new Uint32Array(6)
 
-  showQuestion();
+  );
 
-  updateCalled();
+  return Array.from(numbers,
+
+    n => letters[n % letters.length]
+
+  ).join("");
 
 }
 
-function showQuestion() {
+function showPlayers(players) {
+
+  const list = Object.values(players || {});
+
+  $("playerCount").textContent =
+
+    list.length + " players joined";
+
+  $("players").replaceChildren();
+
+  list.forEach(player => {
+
+    const tag = document.createElement("span");
+
+    tag.className = "tag";
+
+    tag.textContent = player.name || "Player";
+
+    $("players").appendChild(tag);
+
+  });
+
+}
+
+function render() {
+
+  const active = state?.status === "active";
+
+  const waiting = state?.status === "waiting";
+
+  $("gameDetails").hidden = !state;
+
+  $("createButton").disabled =
+
+    busy || waiting || active;
+
+  $("resumeButton").disabled = busy;
+
+  $("logoutButton").disabled = busy;
+
+  $("questionPanel").hidden = !active;
+
+  if (!state) return;
+
+  $("gameCode").textContent = gameCode;
+
+  $("gameStatus").textContent =
+
+    waiting ? "Waiting for players" :
+
+    active ? "Game in progress" :
+
+    "Game ended";
+
+  $("startButton").hidden = !waiting;
+
+  $("endButton").hidden =
+
+    state.status === "ended";
+
+  $("startButton").disabled = busy;
+
+  $("endButton").disabled = busy;
+
+  if (!active) return;
+
+  $("progress").textContent =
+
+    "Question " + (state.position + 1) +
+
+    " of " + deck.length;
+
+  $("question").textContent = state.question;
+
+  $("answerArea").hidden = !state.revealed;
+
+  $("answer").textContent = state.answer || "";
+
+  $("scripture").textContent =
+
+    state.scripture || "";
+
+  $("revealButton").disabled =
+
+    busy || state.revealed;
+
+  $("previousButton").disabled =
+
+    busy || state.position === 0;
+
+  $("nextButton").disabled =
+
+    busy || !state.revealed ||
+
+    state.position === deck.length - 1;
+
+  const called = Object.values(state.called || {});
+
+  $("calledCount").textContent =
+
+    called.length + " of " + deck.length +
+
+    " answers called";
+
+  $("called").replaceChildren();
+
+  called.forEach(answer => {
+
+    const tag = document.createElement("span");
+
+    tag.className = "tag";
+
+    tag.textContent = answer;
+
+    $("called").appendChild(tag);
+
+  });
+
+}
+
+async function perform(action) {
+
+  if (busy) return;
+
+  busy = true;
+
+  render();
+
+  try {
+
+    if (!isHost()) {
+
+      throw new Error("Please sign in as the authorized host.");
+
+    }
+
+    await action();
+
+  } catch (error) {
+
+    message("Error: " + (error.code || error.message));
+
+  } finally {
+
+    busy = false;
+
+    render();
+
+  }
+
+}
+
+function attachGame(code, data) {
+
+  if (unsubscribePlayers) {
+
+    unsubscribePlayers();
+
+  }
+
+  gameCode = code;
+
+  deck = data.deck;
+
+  state = data.state;
+
+  $("resumeCode").value = code;
+
+  try {
+
+    localStorage.setItem("bibleBingoLastGame", code);
+
+  } catch {}
+
+  showPlayers(data.players);
+
+  unsubscribePlayers = onValue(
+
+    ref(db, "games/" + code + "/players"),
+
+    snapshot => {
+
+      showPlayers(snapshot.val());
+
+    },
+
+    error => {
+
+      message("Player list error: " + error.message);
+
+    }
+
+  );
+
+  render();
+
+}
+
+async function createGame() {
+
+  const newDeck = shuffle(questions);
+
+  const newState = {
+
+    status: "waiting",
+
+    position: 0,
+
+    revealed: false,
+
+    createdAt: Date.now()
+
+  };
+
+  for (let attempt = 0; attempt < 5; attempt++) {
+
+    const code = generateCode();
+
+    const gameRef = ref(db, "games/" + code);
+
+    const result = await runTransaction(
+
+      gameRef,
+
+      existing => {
+
+        if (existing !== null) return;
+
+        return {
+
+          deck: newDeck,
+
+          state: newState
+
+        };
+
+      }
+
+    );
+
+    if (result.committed) {
+
+      attachGame(code, result.snapshot.val());
+
+      message("Game created! Share your game code.");
+
+      return;
+
+    }
+
+  }
+
+  throw new Error("Could not generate an available code.");
+
+}
+
+async function resumeGame() {
+
+  const code =
+
+    $("resumeCode").value.trim().toUpperCase();
+
+  if (!/^[A-Z0-9]{6}$/.test(code)) {
+
+    throw new Error("Enter a six-character game code.");
+
+  }
+
+  const snapshot = await get(
+
+    ref(db, "games/" + code)
+
+  );
+
+  const data = snapshot.val();
+
+  if (!data || !data.deck || !data.state) {
+
+    throw new Error("Game not found.");
+
+  }
+
+  attachGame(code, data);
+
+  message("Game restored.");
+
+}
+
+async function saveState(nextState) {
+
+  await set(
+
+    ref(db, "games/" + gameCode + "/state"),
+
+    nextState
+
+  );
+
+  state = nextState;
+
+  render();
+
+}
+
+async function startGame() {
+
+  if (state?.status !== "waiting") return;
+
+  await saveState({
+
+    ...state,
+
+    status: "active",
+
+    position: 0,
+
+    question: deck[0][0],
+
+    revealed: false
+
+  });
+
+  message("Game started!");
+
+}
+
+async function revealAnswer() {
+
+  if (state?.status !== "active") return;
+
+  const current = deck[state.position];
+
+  const called = {
+
+    ...(state.called || {})
+
+  };
+
+  called["q" + state.position] = current[1];
+
+  await saveState({
+
+    ...state,
+
+    revealed: true,
+
+    answer: current[1],
+
+    scripture: current[2],
+
+    called: called
+
+  });
+
+  message("Answer revealed.");
+
+}
+
+async function moveQuestion(direction) {
+
+  if (state?.status !== "active") return;
+
+  const position = state.position + direction;
+
+  if (position < 0 || position >= deck.length) return;
+
+  if (direction > 0 && !state.revealed) return;
 
   const current = deck[position];
 
-  document.getElementById("progress").textContent =
+  const revealed = Boolean(
 
-  "Question " + (position + 1) + " of " + deck.length;
+    state.called?.["q" + position]
 
-  document.getElementById("question").textContent =
+  );
 
-  current[0];
+  const nextState = {
 
-  document.getElementById("answer").textContent =
+    ...state,
 
-  current[1];
+    position: position,
 
-  document.getElementById("scripture").textContent =
+    question: current[0],
 
-  current[2];
+    revealed: revealed
 
-  const revealed = called.has(current[1]);
+  };
 
-  document.getElementById("answerArea").hidden =
+  delete nextState.answer;
 
-  !revealed;
+  delete nextState.scripture;
 
-  document.getElementById("reveal").disabled =
+  if (revealed) {
 
-  revealed;
+    nextState.answer = current[1];
 
-  document.getElementById("previous").disabled =
+    nextState.scripture = current[2];
 
-  position === 0;
+  }
 
-  document.getElementById("next").disabled =
+  await saveState(nextState);
 
-  !revealed || position === deck.length - 1;
-
-}
-
-function revealAnswer() {
-
-  const current = deck[position];
-
-  called.add(current[1]);
-
-  showQuestion();
-
-  updateCalled();
+  message("Question updated.");
 
 }
 
-function move(direction) {
+async function endGame() {
 
-  const target = position + direction;
+  if (!state || state.status === "ended") return;
 
-  if(target >= 0 && target < deck.length) {
+  if (!confirm("End this game?")) return;
 
-    
+  await saveState({
+
+    ...state,
+
+    status: "ended",
+
+    endedAt: Date.now()
+
+  });
+
+  message("Game ended successfully.");
+
+}
+
+try {
+
+  const firebase = await import("./firebase.js");
+
+  ({
+
+    auth,
+
+    db,
+
+    isHost,
+
+    ref,
+
+    set,
+
+    get,
+
+    onValue,
+
+    runTransaction,
+
+    signInWithEmailAndPassword,
+
+    signOut
+
+  } = firebase);
+
+  message("Firebase connected. Please sign in.");
+
+  $("loginButton").disabled = false;
+
+  $("loginForm").addEventListener(
+
+    "submit",
+
+    async event => {
+
+      event.preventDefault();
+
+      $("loginButton").disabled = true;
+
+      try {
+
+        await signInWithEmailAndPassword(
+
+          auth,
+
+          $("email").value.trim(),
+
+          $("password").value
+
+        );
+
+        if (!isHost()) {
+
+          await signOut(auth);
+
+          throw new Error("Unauthorized host account.");
+
+        }
+
+        $("loginPanel").hidden = true;
+
+        $("hostPanel").hidden = false;
+
+        try {
+
+          $("resumeCode").value =
+
+            localStorage.getItem("bibleBingoLastGame") || "";
+
+        } catch {}
+
+        message("Welcome! You are signed in as host.");
+
+        render();
+
+      } catch (error) {
+
+        message("Login failed: " +
+
+          (error.code || error.message));
+
+      } finally {
+
+        $("password").value = "";
+
+        $("loginButton").disabled = false;
+
+      }
+
+    }
+
+  );
+
+  $("createButton").onclick =
+
+    () => perform(createGame);
+
+  $("resumeButton").onclick =
+
+    () => perform(resumeGame);
+
+  $("startButton").onclick =
+
+    () => perform(startGame);
+
+  $("revealButton").onclick =
+
+    () => perform(revealAnswer);
+
+  $("previousButton").onclick =
+
+    () => perform(() => moveQuestion(-1));
+
+  $("nextButton").onclick =
+
+    () => perform(() => moveQuestion(1));
+
+  $("endButton").onclick =
+
+    () => perform(endGame);
+
+  $("copyButton").onclick = async () => {
+
+    try {
+
+      await navigator.clipboard.writeText(gameCode);
+
+      message("Game code copied!");
+
+    } catch {
+
+      message("Your game code is " + gameCode);
+
+    }
+
+  };
+
+  $("logoutButton").onclick = async () => {
+
+    if (busy) return;
+
+    try {
+
+      await signOut(auth);
+
+      if (unsubscribePlayers) unsubscribePlayers();
+
+      unsubscribePlayers = null;
+
+      gameCode = "";
+
+      state = null;
+
+      deck = [];
+
+      $("hostPanel").hidden = true;
+
+      $("loginPanel").hidden = false;
+
+      message("Signed out successfully.");
+
+    } catch (error) {
+
+      message("Sign-out failed: " + error.message);
+
+    }
+
+  };
+
+} catch (error) {
+
+  message("Firebase loading failed: " + error.message);
+
+}
+
+</script>
+
+</body>
+
+</html>
