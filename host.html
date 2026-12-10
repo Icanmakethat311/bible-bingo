@@ -1,55 +1,5 @@
 
 
-<!DOCTYPE html>
-
-<html lang="en">
-
-<head>
-
-<meta charset="UTF-8">
-
-<meta name="viewport" content="width=device-width, initial-scale=1">
-
-<title>Bible Bingo | Host</title>
-
-<style>
-
-* {
-
-  box-sizing: border-box;
-
-}
-
-body {
-
-  background: #f7f3e9;
-
-  color: #243e32;
-
-  font-family: Arial, sans-serif;
-
-  margin: 0;
-
-  padding: 18px;
-
-  text-align: center;
-
-}
-
-main {
-
-  max-width: 650px;
-
-  margin: auto;
-
-}
-
-h1 {
-
-  font-family: Georgia, serif;
-
-  font-size: 42px;
-
   margin-bottom: 5px;
 
 }
@@ -214,7 +164,7 @@ a {
 
 <p class="subtitle">HOST CONTROL PANEL</p>
 
-<p>Local Host Mode</p>
+<>Local Host
 
 <div class="panel">
 
@@ -580,52 +530,4 @@ function move(direction) {
 
   if(target >= 0 && target < deck.length) {
 
-    position = target;
-
-    showQuestion();
-
-  }
-
-}
-
-function updateCalled() {
-
-  const container = document.getElementById("called");
-
-  container.innerHTML = "";
-
-  called.forEach(answer => {
-
-    const item = document.createElement("span");
-
-    item.className = "word";
-
-    item.textContent = answer;
-
-    container.appendChild(item);
-
-  });
-
-  document.getElementById("count").textContent =
-
-  called.size + " of " + questions.length + " answers called";
-
-}
-
-function newRound() {
-
-  if(confirm("Start a new round and clear all called answers?")) {
-
-    startRound();
-
-  }
-
-}
-
-startRound();
-
-</script>
-
-</body>
-
-</html>
+    
