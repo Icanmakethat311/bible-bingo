@@ -1,3 +1,11 @@
+
+
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+
 <meta charset="UTF-8">
 
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -50,6 +58,20 @@ h1 {
 
 }
 
+.panel {
+
+  background: white;
+
+  border: 1px solid #c7b68d;
+
+  border-radius: 12px;
+
+  padding: 18px;
+
+  margin: 18px 0;
+
+}
+
 .letters, #board {
 
   display: grid;
@@ -73,6 +95,8 @@ h1 {
 .cell {
 
   aspect-ratio: 1;
+
+  min-width: 0;
 
   background: white;
 
@@ -110,7 +134,15 @@ h1 {
 
 }
 
+.cell.available {
+
+  border: 2px solid #d9b75f;
+
+}
+
 .action {
+
+  display: inline-block;
 
   background: #243e32;
 
@@ -126,13 +158,17 @@ h1 {
 
   cursor: pointer;
 
+  text-decoration: none;
+
+  margin: 5px;
+
 }
 
 #message {
 
   min-height: 40px;
 
-  font-size: 24px;
+  font-size: 20px;
 
   font-weight: bold;
 
@@ -140,11 +176,57 @@ h1 {
 
 }
 
+#answer {
+
+  font-size: 28px;
+
+  font-weight: bold;
+
+  color: #8b651e;
+
+}
+
+#question {
+
+  font-size: 22px;
+
+  line-height: 1.4;
+
+}
+
+#connection {
+
+  font-size: 13px;
+
+}
+
+#called {
+
+  font-size: 13px;
+
+  line-height: 1.8;
+
+}
+
+#notice {
+
+  min-height: 20px;
+
+  font-size: 14px;
+
+}
+
 footer {
 
-  margin-top: 30px;
+  margin: 30px 0;
 
   font-size: 12px;
+
+}
+
+[hidden] {
+
+  display: none !important;
 
 }
 
@@ -156,77 +238,169 @@ footer {
 
 <main>
 
-<p class="subtitle">FAITH • FELLOWSHIP • FUN</p>
+<p class="subtitle">
+
+FAITH • FELLOWSHIP • FUN
+
+</p>
 
 <h1>Bible Bingo</h1>
 
 <p>Listen. Learn. Mark your card!</p>
 
+<p id="connection">Loading...</p>
+
+<p id="player"></p>
+
+<section id="livePanel" class="panel" hidden>
+
+<p id="gameCode"></p>
+
+<p id="progress"></p>
+
+<h2 id="question">
+
+Waiting for the host...
+
+</h2>
+
+<div id="answerArea" hidden>
+
+<p id="answer"></p>
+
+<p id="scripture"></p>
+
+</div>
+
+</section>
+
+<div id="cardArea" hidden>
+
 <div class="letters">
 
-<span>B</span><span>I</span><span>N</span>
+<span>B</span>
 
-<span>G</span><span>O</span>
+<span>I</span>
+
+<span>N</span>
+
+<span>G</span>
+
+<span>O</span>
 
 </div>
 
 <div id="board"></div>
 
+<p id="notice" role="status"></p>
+
 <p id="message" aria-live="polite"></p>
 
-<button class="action" onclick="newCard()">
+</div>
+
+<section class="panel" id="history" hidden>
+
+<h3>Called Answers</h3>
+
+<p id="called">No answers called yet.</p>
+
+</section>
+
+<button class="action" id="newCard" hidden>
 
 Generate New Card
 
 </button>
 
-<footer>Created by ICanMakeThat</footer>
+<a class="action" href="lobby.html">
+
+Return to Lobby
+
+</a>
+
+<footer>
+
+Created by ICanMakeThat
+
+</footer>
 
 </main>
 
-<script>
+<script type="module">
+
+const $ = id => document.getElementById(id);
 
 const words = [
 
-"Noah","Moses","David","Goliath",
+  "Noah","Moses","David","Goliath",
 
-"Esther","Ruth","Daniel","Jonah",
+  "Esther","Ruth","Daniel","Jonah",
 
-"Abraham","Sarah","Joseph","Mary",
+  "Abraham","Sarah","Joseph","Mary",
 
-"Jesus","Peter","Paul","John",
+  "Jesus","Peter","Paul","John",
 
-"Joshua","Samson","Solomon","Elijah",
+  "Joshua","Samson","Solomon","Elijah",
 
-"Adam","Eve","Isaac","Jacob",
+  "Adam","Eve","Isaac","Jacob",
 
-"Bethlehem","Jerusalem","Jordan",
+  "Bethlehem","Jerusalem","Jordan",
 
-"Ten Commandments","Burning Bush",
+  "Ten Commandments","Burning Bush",
 
-"Red Sea","Noah's Ark","Manna",
+  "Red Sea","Noah's Ark","Manna",
 
-"Garden of Eden","Faith","Grace",
+  "Garden of Eden","Faith","Grace",
 
-"Mercy","Prayer","Forgiveness",
+  "Mercy","Prayer","Forgiveness",
 
-"Holy Spirit","Disciples","Lazarus",
+  "Holy Spirit","Disciples","Lazarus",
 
-"Deborah","Rahab","Gideon","Job",
+  "Deborah","Rahab","Gideon","Job",
 
-"Isaiah","Matthew","Mark","Luke"
+  "Isaiah","Matthew","Mark","Luke"
 
 ];
 
+const params = new URLSearchParams(
+
+  window.location.search
+
+);
+
+const gameCode = (
+
+  params.get("game") || ""
+
+).trim().toUpperCase();
+
+const live = params.has("game");
+
+let card = [];
+
 let marked = [];
+
+let called = new Set();
+
+let active = false;
+
+let storageKey = "";
 
 const lines = [];
 
-for(let i=0;i<5;i++){
+for (let i = 0; i < 5; i++) {
 
-  lines.push([0,1,2,3,4].map(j=>i*5+j));
+  lines.push(
 
-  lines.push([0,1,2,3,4].map(j=>j*5+i));
+    [0,1,2,3,4].map(j => i * 5 + j)
+
+  );
+
+  lines.push(
+
+    [0,1,2,3,4].map(j => j * 5 + i)
+
+  );
 
 }
 
@@ -234,57 +408,179 @@ lines.push([0,6,12,18,24]);
 
 lines.push([4,8,12,16,20]);
 
-function newCard(){
+function generateCard() {
 
   const shuffled = [...words];
 
-  for(let i=shuffled.length-1;i>0;i--){
+  for (let i = shuffled.length - 1; i > 0; i--) {
 
-    const j=Math.floor(Math.random()*(i+1));
+    const j = Math.floor(
 
-    [shuffled[i],shuffled[j]]=
+      Math.random() * (i + 1)
 
-    [shuffled[j],shuffled[i]];
+    );
+
+    [shuffled[i], shuffled[j]] =
+
+      [shuffled[j], shuffled[i]];
 
   }
 
-  const card=shuffled.slice(0,24);
+  card = shuffled.slice(0,24);
 
   card.splice(12,0,"FREE");
 
-  marked=Array(25).fill(false);
+  marked = Array(25).fill(false);
 
-  marked[12]=true;
+  marked[12] = true;
 
-  const board=document.getElementById("board");
+  saveCard();
 
-  board.innerHTML="";
+}
 
-  document.getElementById("message").textContent="";
+function saveCard() {
 
-  card.forEach((word,i)=>{
+  if (!live || !storageKey) return;
 
-    const button=document.createElement("button");
+  try {
 
-    button.className="cell";
+    localStorage.setItem(
 
-    button.textContent=word;
+      storageKey,
 
-    button.setAttribute("aria-pressed",marked[i]);
+      JSON.stringify({ card, marked })
 
-    if(i===12)button.classList.add("marked");
+    );
 
-    button.onclick=()=>{
+  } catch {
 
-      if(i===12)return;
+    $("notice").textContent =
 
-      marked[i]=!marked[i];
+      "Card storage unavailable. Avoid refreshing.";
 
-      button.classList.toggle("marked",marked[i]);
+  }
 
-      button.setAttribute("aria-pressed",marked[i]);
+}
 
-      checkBingo();
+function restoreCard() {
+
+  try {
+
+    const saved = JSON.parse(
+
+      localStorage.getItem(storageKey)
+
+    );
+
+    if (
+
+      saved &&
+
+      Array.isArray(saved.card) &&
+
+      saved.card.length === 25 &&
+
+      saved.card[12] === "FREE" &&
+
+      new Set(saved.card).size === 25 &&
+
+      saved.card.every(
+
+        (word,i) => i === 12 || words.includes(word)
+
+      ) &&
+
+      Array.isArray(saved.marked) &&
+
+      saved.marked.length === 25
+
+    ) {
+
+      card = saved.card;
+
+      marked = saved.marked.map(
+
+        value => value === true
+
+      );
+
+      marked[12] = true;
+
+      return true;
+
+    }
+
+  } catch {}
+
+  return false;
+
+}
+
+function renderBoard() {
+
+  const board = $("board");
+
+  board.replaceChildren();
+
+  card.forEach((word,i) => {
+
+    const button = document.createElement("button");
+
+    button.className = "cell";
+
+    button.textContent = word;
+
+    button.classList.toggle(
+
+      "marked", marked[i]
+
+    );
+
+    button.classList.toggle(
+
+      "available",
+
+      live && called.has(word) && !marked[i]
+
+    );
+
+    button.setAttribute(
+
+      "aria-pressed", String(marked[i])
+
+    );
+
+    button.onclick = () => {
+
+      if (i === 12) return;
+
+      if (live && !active) {
+
+        $("notice").textContent =
+
+          "The game is not currently active.";
+
+        return;
+
+      }
+
+      if (live && !called.has(word)) {
+
+        $("notice").textContent =
+
+          "Wait for this answer to be revealed.";
+
+        return;
+
+      }
+
+      $("notice").textContent = "";
+
+      marked[i] = !marked[i];
+
+      saveCard();
+
+      renderBoard();
 
     };
 
@@ -292,32 +588,332 @@ function newCard(){
 
   });
 
-}
-
-function checkBingo(){
-
-  const cells=document.querySelectorAll(".cell");
-
-  cells.forEach(c=>c.classList.remove("winner"));
-
-  const wins=lines.filter(line=>
-
-    line.every(i=>marked[i]));
-
-  wins.forEach(line=>line.forEach(i=>
-
-    cells[i].classList.add("winner")));
-
-  document.getElementById("message").textContent=
-
-    wins.length?"BINGO! Congratulations!":"";
+  checkBingo();
 
 }
 
-newCard();
+function checkBingo() {
+
+  const cells =
+
+    document.querySelectorAll(".cell");
+
+  cells.forEach(
+
+    cell => cell.classList.remove("winner")
+
+  );
+
+  const wins = lines.filter(
+
+    line => line.every(i => marked[i])
+
+  );
+
+  wins.forEach(
+
+    line => line.forEach(
+
+      i => cells[i].classList.add("winner")
+
+    )
+
+  );
+
+  $("message").textContent = wins.length
+
+    ? live
+
+      ? "BINGO! Notify your host!"
+
+      : "BINGO! Congratulations!"
+
+    : "";
+
+}
+
+function updateGame(snapshot) {
+
+  const state = snapshot.val();
+
+  if (!state) {
+
+    active = false;
+
+    $("question").textContent =
+
+      "Game unavailable.";
+
+    $("answerArea").hidden = true;
+
+    $("connection").textContent =
+
+      "Return to the lobby.";
+
+    return;
+
+  }
+
+  active = state.status === "active";
+
+  called = new Set(
+
+    Object.values(state.called || {})
+
+  );
+
+  $("called").textContent =
+
+    called.size
+
+      ? [...called].join(" • ")
+
+      : "No answers called yet.";
+
+  if (state.status === "waiting") {
+
+    $("question").textContent =
+
+      "Waiting for the host...";
+
+    $("progress").textContent = "";
+
+    $("answerArea").hidden = true;
+
+  } else if (state.status === "ended") {
+
+    $("question").textContent =
+
+      "Game ended. Thank you for playing!";
+
+    $("progress").textContent = "";
+
+    $("answerArea").hidden = true;
+
+  } else if (active) {
+
+    $("progress").textContent =
+
+      "Question " + (state.position + 1) +
+
+      " of " + words.length;
+
+    $("question").textContent =
+
+      state.question || "Waiting for question...";
+
+    $("answerArea").hidden =
+
+      !state.revealed;
+
+    $("answer").textContent =
+
+      state.revealed ? state.answer || "" : "";
+
+    $("scripture").textContent =
+
+      state.revealed ? state.scripture || "" : "";
+
+  }
+
+  marked = marked.map(
+
+    (value,i) =>
+
+      i === 12 ||
+
+      (value && called.has(card[i]))
+
+  );
+
+  saveCard();
+
+  renderBoard();
+
+}
+
+async function startLiveGame() {
+
+  if (!/^[A-Z0-9]{6}$/.test(gameCode)) {
+
+    throw new Error("Invalid game code.");
+
+  }
+
+  const {
+
+    auth,
+
+    db,
+
+    ref,
+
+    get,
+
+    onValue,
+
+    onAuthStateChanged
+
+  } = await import("./firebase.js");
+
+  await new Promise(resolve => {
+
+    const stop = onAuthStateChanged(
+
+      auth,
+
+      () => {
+
+        resolve();
+
+        queueMicrotask(() => stop());
+
+      }
+
+    );
+
+  });
+
+  const user = auth.currentUser;
+
+  if (!user || !user.isAnonymous) {
+
+    throw new Error(
+
+      "Please join through the player lobby first."
+
+    );
+
+  }
+
+  const playerRef = ref(
+
+    db,
+
+    "games/" + gameCode +
+
+    "/players/" + user.uid
+
+  );
+
+  const playerSnapshot = await get(playerRef);
+
+  if (!playerSnapshot.exists()) {
+
+    throw new Error(
+
+      "You are not registered for this game."
+
+    );
+
+  }
+
+  $("player").textContent =
+
+    "Player: " + playerSnapshot.val().name;
+
+  storageKey =
+
+    "bibleBingoCard:" +
+
+    gameCode + ":" + user.uid;
+
+  if (!restoreCard()) generateCard();
+
+  $("gameCode").textContent =
+
+    "GAME CODE: " + gameCode;
+
+  $("connection").textContent =
+
+    "Connecting to live game...";
+
+  $("livePanel").hidden = false;
+
+  $("cardArea").hidden = false;
+
+  $("history").hidden = false;
+
+  renderBoard();
+
+  onValue(
+
+    ref(db, "games/" + gameCode + "/state"),
+
+    updateGame,
+
+    error => {
+
+      active = false;
+
+      $("connection").textContent =
+
+        "Connection error: " + error.message;
+
+    }
+
+  );
+
+  onValue(
+
+    ref(db, ".info/connected"),
+
+    snapshot => {
+
+      $("connection").textContent =
+
+        snapshot.val()
+
+          ? "Connected to live game"
+
+          : "Reconnecting...";
+
+    }
+
+  );
+
+}
+
+if (live) {
+
+  try {
+
+    await startLiveGame();
+
+  } catch (error) {
+
+    $("connection").textContent =
+
+      error.message;
+
+  }
+
+} else {
+
+  $("connection").textContent =
+
+    "Practice Mode";
+
+  $("cardArea").hidden = false;
+
+  $("newCard").hidden = false;
+
+  generateCard();
+
+  renderBoard();
+
+  $("newCard").onclick = () => {
+
+    generateCard();
+
+    renderBoard();
+
+  };
+
+}
 
 </script>
 
-</>
+</body>
 
 </html>
