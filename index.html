@@ -1,0 +1,331 @@
+
+
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>Bible Bingo</title>
+
+<style>
+
+* { box-sizing: border-box; }
+
+body {
+
+  background: #f7f3e9;
+
+  color: #243e32;
+
+  font-family: Arial, sans-serif;
+
+  text-align: center;
+
+  margin: 0;
+
+  padding: 16px;
+
+}
+
+main {
+
+  max-width: 550px;
+
+  margin: auto;
+
+}
+
+h1 {
+
+  font-family: Georgia, serif;
+
+  font-size: 42px;
+
+  margin-bottom: 5px;
+
+}
+
+.subtitle {
+
+  letter-spacing: 2px;
+
+  font-size: 12px;
+
+}
+
+.letters, #board {
+
+  display: grid;
+
+  grid-template-columns: repeat(5, 1fr);
+
+  gap: 5px;
+
+}
+
+.letters {
+
+  font-size: 30px;
+
+  font-weight: bold;
+
+  margin: 20px 0 8px;
+
+}
+
+.cell {
+
+  aspect-ratio: 1;
+
+  background: white;
+
+  color: #243e32;
+
+  border: 1px solid #c7b68d;
+
+  border-radius: 7px;
+
+  font-size: clamp(10px, 3vw, 15px);
+
+  font-weight: bold;
+
+  padding: 3px;
+
+  overflow-wrap: anywhere;
+
+  cursor: pointer;
+
+}
+
+.cell.marked {
+
+  background: #243e32;
+
+  color: white;
+
+}
+
+.cell.winner {
+
+  background: #d9b75f;
+
+  color: #243e32;
+
+}
+
+.action {
+
+  background: #243e32;
+
+  color: white;
+
+  border: none;
+
+  border-radius: 8px;
+
+  padding: 14px 22px;
+
+  font-size: 16px;
+
+  cursor: pointer;
+
+}
+
+#message {
+
+  min-height: 40px;
+
+  font-size: 24px;
+
+  font-weight: bold;
+
+  color: #8b651e;
+
+}
+
+footer {
+
+  margin-top: 30px;
+
+  font-size: 12px;
+
+}
+
+</style>
+
+</head>
+
+<body>
+
+<main>
+
+<p class="subtitle">FAITH • FELLOWSHIP • FUN</p>
+
+<h1>Bible Bingo</h1>
+
+<p>Listen. Learn. Mark your card!</p>
+
+<div class="letters">
+
+<span>B</span><span>I</span><span>N</span>
+
+<span>G</span><span>O</span>
+
+</div>
+
+<div id="board"></div>
+
+<p id="message" aria-live="polite"></p>
+
+<button class="action" onclick="newCard()">
+
+Generate New Card
+
+</button>
+
+<footer>Created by ICanMakeThat</footer>
+
+</main>
+
+<script>
+
+const words = [
+
+"Noah","Moses","David","Goliath",
+
+"Esther","Ruth","Daniel","Jonah",
+
+"Abraham","Sarah","Joseph","Mary",
+
+"Jesus","Peter","Paul","John",
+
+"Joshua","Samson","Solomon","Elijah",
+
+"Adam","Eve","Isaac","Jacob",
+
+"Bethlehem","Jerusalem","Jordan",
+
+"Ten Commandments","Burning Bush",
+
+"Red Sea","Noah's Ark","Manna",
+
+"Garden of Eden","Faith","Grace",
+
+"Mercy","Prayer","Forgiveness",
+
+"Holy Spirit","Disciples","Lazarus",
+
+"Deborah","Rahab","Gideon","Job",
+
+"Isaiah","Matthew","Mark","Luke"
+
+];
+
+let marked = [];
+
+const lines = [];
+
+for(let i=0;i<5;i++){
+
+  lines.push([0,1,2,3,4].map(j=>i*5+j));
+
+  lines.push([0,1,2,3,4].map(j=>j*5+i));
+
+}
+
+lines.push([0,6,12,18,24]);
+
+lines.push([4,8,12,16,20]);
+
+function newCard(){
+
+  const shuffled = [...words];
+
+  for(let i=shuffled.length-1;i>0;i--){
+
+    const j=Math.floor(Math.random()*(i+1));
+
+    [shuffled[i],shuffled[j]]=
+
+    [shuffled[j],shuffled[i]];
+
+  }
+
+  const card=shuffled.slice(0,24);
+
+  card.splice(12,0,"FREE");
+
+  marked=Array(25).fill(false);
+
+  marked[12]=true;
+
+  const board=document.getElementById("board");
+
+  board.innerHTML="";
+
+  document.getElementById("message").textContent="";
+
+  card.forEach((word,i)=>{
+
+    const button=document.createElement("button");
+
+    button.className="cell";
+
+    button.textContent=word;
+
+    button.setAttribute("aria-pressed",marked[i]);
+
+    if(i===12)button.classList.add("marked");
+
+    button.onclick=()=>{
+
+      if(i===12)return;
+
+      marked[i]=!marked[i];
+
+      button.classList.toggle("marked",marked[i]);
+
+      button.setAttribute("aria-pressed",marked[i]);
+
+      checkBingo();
+
+    };
+
+    board.appendChild(button);
+
+  });
+
+}
+
+function checkBingo(){
+
+  const cells=document.querySelectorAll(".cell");
+
+  cells.forEach(c=>c.classList.remove("winner"));
+
+  const wins=lines.filter(line=>
+
+    line.every(i=>marked[i]));
+
+  wins.forEach(line=>line.forEach(i=>
+
+    cells[i].classList.add("winner")));
+
+  document.getElementById("message").textContent=
+
+    wins.length?"BINGO! Congratulations!":"";
+
+}
+
+newCard();
+
+</script>
+
+</body>
+
+</html>
