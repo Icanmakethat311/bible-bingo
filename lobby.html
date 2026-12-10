@@ -10,7 +10,7 @@
 
 <meta name="viewport" content="width=device-width, initial-scale=1">
 
-<title>Bible Bingo | Join Game</title>
+<title>Bible Bingo | Live Lobby</title>
 
 <style>
 
@@ -50,7 +50,7 @@ h1 {
 
   font-size: 46px;
 
-  margin: 20px 0 10px;
+  margin-bottom: 10px;
 
 }
 
@@ -74,7 +74,7 @@ h1 {
 
   padding: 25px;
 
-  margin: 30px 0;
+  margin: 25px 0;
 
 }
 
@@ -103,8 +103,6 @@ input {
   font-size: 16px;
 
   background: #fdfcf8;
-
-  color: #243e32;
 
 }
 
@@ -136,7 +134,13 @@ button {
 
   cursor: pointer;
 
-  margin-top: 22px;
+  margin-top: 18px;
+
+}
+
+button:disabled {
+
+  opacity: 0.4;
 
 }
 
@@ -145,16 +149,6 @@ button {
   background: transparent;
 
   border: 1px solid #243e32;
-
-}
-
-.notice {
-
-  font-size: 13px;
-
-  line-height: 1.6;
-
-  color: #626b60;
 
 }
 
@@ -172,17 +166,31 @@ button {
 
 }
 
+#displayCode {
+
+  color: #8b651e;
+
+  font-size: 34px;
+
+  letter-spacing: 5px;
+
+}
+
+#message {
+
+  color: #795b24;
+
+  font-size: 14px;
+
+  overflow-wrap: anywhere;
+
+}
+
 footer {
 
   margin-top: 35px;
 
   font-size: 12px;
-
-}
-
-a {
-
-  color: #243e32;
 
 }
 
@@ -214,13 +222,23 @@ KNOW THE WORD. PLAY TOGETHER.
 
 </p>
 
-<div class="panel" id="joinPanel">
+<p id="message" role="status">
+
+Connecting to Firebase...
+
+</p>
+
+<section class="panel" id="joinPanel">
 
 <h2>Join a Game</h2>
 
 <form id="joinForm">
 
-<label for="playerName">Your Name</label>
+<label for="playerName">
+
+Your Name
+
+</label>
 
 <input
 
@@ -236,7 +254,11 @@ KNOW THE WORD. PLAY TOGETHER.
 
 >
 
-<label for="gameCode">Game Code</label>
+<label for="gameCode">
+
+Game Code
+
+</label>
 
 <input
 
@@ -248,9 +270,9 @@ KNOW THE WORD. PLAY TOGETHER.
 
   maxlength="6"
 
-  minlength="4"
+  minlength="6"
 
-  pattern="[A-Za-z0-9]{4,6}"
+  pattern="[A-Za-z0-9]{6}"
 
   autocapitalize="characters"
 
@@ -260,7 +282,7 @@ KNOW THE WORD. PLAY TOGETHER.
 
 >
 
-<button type="submit">
+<button id="joinButton" disabled>
 
 Join Game
 
@@ -268,63 +290,47 @@ Join Game
 
 </form>
 
-<p class="notice">
+<p>Your host will provide your game code.</p>
 
-Your host will provide your game code.
+</section>
 
-</p>
-
-<p class="notice">
-
-Preview Mode: Live multiplayer is not connected yet.
-
-</p>
-
-</div>
-
-<div class="panel" id="waitingPanel" hidden>
+<section class="panel" id="waitingPanel" hidden>
 
 <h2 id="welcome"></h2>
 
-<p>Game Code</p>
+<p>YOUR GAME CODE</p>
 
 <h2 id="displayCode"></h2>
 
 <div class="status">
 
-<strong>Waiting Room Preview</strong>
+<strong id="gameStatus">
 
-<p>
+Waiting for the host...
 
-This is where you will wait for the host
+</strong>
 
-to start the game.
+<p id="gameDescription">
+
+You have successfully joined the game.
 
 </p>
 
 </div>
 
-<p class="notice">
+<button id="cardButton" hidden>
 
-Live game connections are coming soon.
-
-</p>
-
-<button onclick="openCard()">
-
-Preview My Bingo Card
+Open My Bingo Card
 
 </button>
 
-<button class="secondary"
-
-onclick="leaveGame()">
+<button class="secondary" id="leaveButton">
 
 Leave Game
 
 </button>
 
-</div>
+</section>
 
 <p>
 
@@ -334,89 +340,401 @@ Learn. Connect. Grow in God's Word.
 
 <footer>
 
-<p>Created by ICanMakeThat</p>
-
-<p>
-
-<a href="host.html">Host Control Panel</a>
-
-</p>
+Created by ICanMakeThat
 
 </footer>
 
 </main>
 
-<script>
+<script type="module">
 
-const joinForm =
+const $ = id => document.getElementById(id);
 
-document.getElementById("joinForm");
+let auth, db, ref, set, get, remove;
 
-joinForm.addEventListener("submit", function(event) {
+let onValue, signInAnonymously;
 
-  event.preventDefault();
+let onAuthStateChanged, isHost;
 
-  const name =
+let activeCode = "";
 
-  document.getElementById("playerName").value.trim();
+let playerId = "";
 
-  const code =
+let currentStatus = "";
 
-  document.getElementById("gameCode")
+let unsubscribe = null;
 
-  .value.trim().toUpperCase();
+function message(text) {
 
-  if (!name) {
-
-    alert("Please enter your name.");
-
-    return;
-
-  }
-
-  if (!/^[A-Z0-9]{4,6}$/.test(code)) {
-
-    alert("Please enter a valid game code.");
-
-    return;
-
-  }
-
-  document.getElementById("welcome").textContent =
-
-  "Welcome, " + name + "!";
-
-  document.getElementById("displayCode").textContent =
-
-  code;
-
-  document.getElementById("joinPanel").hidden =
-
-  true;
-
-  document.getElementById("waitingPanel").hidden =
-
-  false;
-
-});
-
-function openCard() {
-
-  window.location.href = "index.html";
+  $("message").textContent = text;
 
 }
 
-function leaveGame() {
+function updateStatus(snapshot) {
 
-  document.getElementById("waitingPanel").hidden =
+  const state = snapshot.val();
 
-  true;
+  $("cardButton").hidden = true;
 
-  document.getElementById("joinPanel").hidden =
+  if (!state) {
 
-  false;
+    $("gameStatus").textContent =
 
-  joinForm.reset();
+      "Game unavailable";
+
+    $("gameDescription").textContent =
+
+      "Please return to the lobby.";
+
+    return;
+
+  }
+
+  currentStatus = state.status;
+
+  if (state.status === "waiting") {
+
+    $("gameStatus").textContent =
+
+      "Waiting for the host";
+
+    $("gameDescription").textContent =
+
+      "Stay here. Your host will start the game soon.";
+
+  } else if (state.status === "active") {
+
+    $("gameStatus").textContent =
+
+      "The game has started!";
+
+    $("gameDescription").textContent =
+
+      "Your host is ready. Open your Bingo card.";
+
+    $("cardButton").hidden = false;
+
+  } else if (state.status === "ended") {
+
+    $("gameStatus").textContent =
+
+      "Game ended";
+
+    $("gameDescription").textContent =
+
+      "Thank you for playing Bible Bingo!";
+
+  }
+
+}
+
+try {
+
+  const firebase = await import("./firebase.js");
+
+  ({
+
+    auth,
+
+    db,
+
+    ref,
+
+    set,
+
+    get,
+
+    remove,
+
+    onValue,
+
+    signInAnonymously,
+
+    onAuthStateChanged,
+
+    isHost
+
+  } = firebase);
+
+  await new Promise(resolve => {
+
+    const stop = onAuthStateChanged(auth, () => {
+
+      resolve();
+
+      queueMicrotask(() => stop());
+
+    });
+
+  });
+
+  if (isHost()) {
+
+    message(
+
+      "Host account detected. Please use a separate browser or private tab to join as a player."
+
+    );
+
+  } else {
+
+    message("Connected. Ready to join!");
+
+    $("joinButton").disabled = false;
+
+  }
+
+  $("joinForm").addEventListener(
+
+    "submit",
+
+    async event => {
+
+      event.preventDefault();
+
+      $("joinButton").disabled = true;
+
+      const name =
+
+        $("playerName").value.trim();
+
+      const code =
+
+        $("gameCode").value.trim().toUpperCase();
+
+      try {
+
+        if (!name || name.length > 40) {
+
+          throw new Error(
+
+            "Please enter a valid name."
+
+          );
+
+        }
+
+        if (!/^[A-Z0-9]{6}$/.test(code)) {
+
+          throw new Error(
+
+            "Enter a six-character game code."
+
+          );
+
+        }
+
+        if (isHost()) {
+
+          throw new Error(
+
+            "Use a separate browser to join as a player."
+
+          );
+
+        }
+
+        if (!auth.currentUser) {
+
+          await signInAnonymously(auth);
+
+        }
+
+        if (!auth.currentUser.isAnonymous) {
+
+          throw new Error(
+
+            "Please use a private browser tab."
+
+          );
+
+        }
+
+        const stateRef = ref(
+
+          db,
+
+          "games/" + code + "/state"
+
+        );
+
+        const snapshot = await get(stateRef);
+
+        if (!snapshot.exists()) {
+
+          throw new Error(
+
+            "Game not found. Check your code."
+
+          );
+
+        }
+
+        if (snapshot.val().status !== "waiting") {
+
+          throw new Error(
+
+            "This game is not accepting new players."
+
+          );
+
+        }
+
+        playerId = auth.currentUser.uid;
+
+        await set(
+
+          ref(
+
+            db,
+
+            "games/" + code + "/players/" + playerId
+
+          ),
+
+          { name: name }
+
+        );
+
+        activeCode = code;
+
+        $("welcome").textContent =
+
+          "Welcome, " + name + "!";
+
+        $("displayCode").textContent = code;
+
+        $("joinPanel").hidden = true;
+
+        $("waitingPanel").hidden = false;
+
+        message("Successfully joined!");
+
+        if (unsubscribe) unsubscribe();
+
+        unsubscribe = onValue(
+
+          stateRef,
+
+          updateStatus,
+
+          error => {
+
+            message(
+
+              "Connection error: " + error.message
+
+            );
+
+          }
+
+        );
+
+      } catch (error) {
+
+        message(
+
+          "Unable to join: " +
+
+          (error.code || error.message)
+
+        );
+
+      } finally {
+
+        $("joinButton").disabled = false;
+
+      }
+
+    }
+
+  );
+
+  $("cardButton").onclick = () => {
+
+    if (currentStatus !== "active") return;
+
+    const params = new URLSearchParams({
+
+      game: activeCode
+
+    });
+
+    window.location.href =
+
+      "index.html?" + params.toString();
+
+  };
+
+  $("leaveButton").onclick = async () => {
+
+    $("leaveButton").disabled = true;
+
+    try {
+
+      if (activeCode && playerId) {
+
+        if (currentStatus === "waiting") {
+
+          await remove(
+
+            ref(
+
+              db,
+
+              "games/" + activeCode +
+
+              "/players/" + playerId
+
+            )
+
+          );
+
+        }
+
+      }
+
+      if (unsubscribe) unsubscribe();
+
+      unsubscribe = null;
+
+      activeCode = "";
+
+      playerId = "";
+
+      currentStatus = "";
+
+      $("waitingPanel").hidden = true;
+
+      $("joinPanel").hidden = false;
+
+      $("joinForm").reset();
+
+      message("You have left the lobby.");
+
+    } catch (error) {
+
+      message(
+
+        "Unable to leave: " + error.message
+
+      );
+
+    } finally {
+
+      $("leaveButton").disabled = false;
+
+    }
+
+  };
+
+} catch (error) {
+
+  message(
+
+    "Firebase connection failed: " + error.message
+
+  );
 
 }
 
