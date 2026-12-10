@@ -1,0 +1,329 @@
+
+
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>Bible Bingo Connection Test</title>
+
+<style>
+
+* {
+
+  box-sizing: border-box;
+
+}
+
+body {
+
+  background: #f7f3e9;
+
+  color: #243e32;
+
+  font-family: Arial, sans-serif;
+
+  padding: 24px;
+
+  text-align: center;
+
+}
+
+main {
+
+  max-width: 450px;
+
+  margin: auto;
+
+}
+
+.panel {
+
+  background: white;
+
+  border: 1px solid #c7b68d;
+
+  border-radius: 14px;
+
+  padding: 24px;
+
+}
+
+input, button {
+
+  width: 100%;
+
+  padding: 15px;
+
+  margin: 8px 0;
+
+  border-radius: 8px;
+
+  font-size: 16px;
+
+}
+
+input {
+
+  border: 1px solid #c7b68d;
+
+}
+
+button {
+
+  background: #243e32;
+
+  color: white;
+
+  border: none;
+
+  font-weight: bold;
+
+}
+
+button:disabled {
+
+  opacity: 0.5;
+
+}
+
+#results {
+
+  white-space: pre-wrap;
+
+  text-align: left;
+
+  line-height: 1.8;
+
+  overflow-wrap: anywhere;
+
+}
+
+</style>
+
+</head>
+
+<body>
+
+<main>
+
+<h1>Bible Bingo</h1>
+
+<p>FIREBASE CONNECTION TEST</p>
+
+<div class="panel">
+
+<h2>Host Login</h2>
+
+<form id="loginForm">
+
+<input
+
+  id="email"
+
+  type="email"
+
+  placeholder="Your host email"
+
+  autocomplete="username"
+
+  required
+
+>
+
+<input
+
+  id="password"
+
+  type="password"
+
+  placeholder="Your host password"
+
+  autocomplete="current-password"
+
+  required
+
+>
+
+<button id="testButton" type="submit" disabled>
+
+Run Connection Test
+
+</button>
+
+</form>
+
+<p id="results">
+
+Loading Firebase...
+
+</p>
+
+</div>
+
+</main>
+
+<script type="module">
+
+const results = document.getElementById("results");
+
+const button = document.getElementById("testButton");
+
+function log(message) {
+
+  results.textContent += "\n" + message;
+
+}
+
+try {
+
+  const {
+
+    auth,
+
+    db,
+
+    isHost,
+
+    signInWithEmailAndPassword,
+
+    signOut,
+
+    ref,
+
+    set,
+
+    get,
+
+    remove
+
+  } = await import("./firebase.js");
+
+  results.textContent =
+
+    "✅ Firebase module loaded";
+
+  button.disabled = false;
+
+  document.getElementById("loginForm")
+
+  .addEventListener("submit", async function(event) {
+
+    event.preventDefault();
+
+    button.disabled = true;
+
+    results.textContent =
+
+      "✅ Firebase module loaded";
+
+    const email =
+
+      document.getElementById("email").value.trim();
+
+    const password =
+
+      document.getElementById("password").value;
+
+    try {
+
+      await signInWithEmailAndPassword(
+
+        auth, email, password
+
+      );
+
+      document.getElementById("password").value = "";
+
+      log("✅ Host login successful");
+
+      if (!isHost()) {
+
+        throw new Error("Account is not authorized as host.");
+
+      }
+
+      log("✅ Host identity verified");
+
+      const testRef = ref(
+
+        db,
+
+        "games/TEST-" + Date.now()
+
+      );
+
+      await set(testRef, {
+
+        state: {
+
+          status: "waiting",
+
+          test: true
+
+        }
+
+      });
+
+      log("✅ Database write successful");
+
+      const snapshot = await get(testRef);
+
+      if (snapshot.child("state/test").val() !== true) {
+
+        throw new Error("Database read verification failed.");
+
+      }
+
+      log("✅ Database read successful");
+
+      await remove(testRef);
+
+      log("✅ Test data removed");
+
+      log("\nALL HOST TESTS PASSED!");
+
+    } catch (error) {
+
+      log("❌ " + (error.code || error.message));
+
+    } finally {
+
+      document.getElementById("password").value = "";
+
+      try {
+
+        await signOut(auth);
+
+        log("Host signed out.");
+
+      } catch (error) {
+
+        log("Sign-out error: " + error.message);
+
+      }
+
+      button.disabled = false;
+
+    }
+
+  });
+
+} catch (error) {
+
+  results.textContent =
+
+    "❌ Firebase loading failed: " + error.message;
+
+}
+
+</script>
+
+</body>
+
+</html>
