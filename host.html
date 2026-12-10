@@ -1,0 +1,631 @@
+
+
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>Bible Bingo | Host</title>
+
+<style>
+
+* {
+
+  box-sizing: border-box;
+
+}
+
+body {
+
+  background: #f7f3e9;
+
+  color: #243e32;
+
+  font-family: Arial, sans-serif;
+
+  margin: 0;
+
+  padding: 18px;
+
+  text-align: center;
+
+}
+
+main {
+
+  max-width: 650px;
+
+  margin: auto;
+
+}
+
+h1 {
+
+  font-family: Georgia, serif;
+
+  font-size: 42px;
+
+  margin-bottom: 5px;
+
+}
+
+.subtitle {
+
+  font-size: 12px;
+
+  letter-spacing: 3px;
+
+}
+
+.panel {
+
+  background: white;
+
+  border: 1px solid #c7b68d;
+
+  border-radius: 14px;
+
+  padding: 24px;
+
+  margin: 20px 0;
+
+}
+
+#question {
+
+  font-size: 26px;
+
+  line-height: 1.4;
+
+}
+
+#answer {
+
+  font-size: 32px;
+
+  color: #8b651e;
+
+  font-weight: bold;
+
+}
+
+#scripture {
+
+  font-size: 15px;
+
+}
+
+button {
+
+  background: #243e32;
+
+  color: white;
+
+  border: none;
+
+  border-radius: 8px;
+
+  padding: 16px;
+
+  font-size: 16px;
+
+  font-weight: bold;
+
+  cursor: pointer;
+
+  width: 100%;
+
+  margin: 5px 0;
+
+}
+
+button:disabled {
+
+  opacity: 0.4;
+
+  cursor: default;
+
+}
+
+.gold {
+
+  background: #d9b75f;
+
+  color: #243e32;
+
+}
+
+.secondary {
+
+  background: transparent;
+
+  border: 1px solid #243e32;
+
+  color: #243e32;
+
+}
+
+.controls {
+
+  display: grid;
+
+  grid-template-columns: 1fr 1fr;
+
+  gap: 8px;
+
+}
+
+#called {
+
+  display: flex;
+
+  flex-wrap: wrap;
+
+  gap: 8px;
+
+  justify-content: center;
+
+}
+
+.word {
+
+  background: #243e32;
+
+  color: white;
+
+  border-radius: 6px;
+
+  padding: 8px 12px;
+
+  font-size: 13px;
+
+}
+
+footer {
+
+  margin: 30px 0;
+
+  font-size: 12px;
+
+}
+
+a {
+
+  color: #243e32;
+
+}
+
+</style>
+
+</head>
+
+<body>
+
+<main>
+
+<p class="subtitle">FAITH • FELLOWSHIP • FUN</p>
+
+<h1>Bible Bingo</h1>
+
+<p class="subtitle">HOST CONTROL PANEL</p>
+
+<p>Local Host Mode</p>
+
+<div class="panel">
+
+<p id="progress"></p>
+
+<h2 id="question"></h2>
+
+<button id="reveal" class="gold"
+
+onclick="revealAnswer()">
+
+Reveal Answer
+
+</button>
+
+<div id="answerArea" hidden>
+
+  <p id="answer"></p>
+
+  <p id="scripture"></p>
+
+</div>
+
+</div>
+
+<div class="controls">
+
+<button id="previous" onclick="move(-1)">
+
+Previous
+
+</button>
+
+<button id="next" onclick="move(1)">
+
+Next Question
+
+</button>
+
+</div>
+
+<div class="panel">
+
+<h2>Called Answers</h2>
+
+<p id="count">0 of 49</p>
+
+<div id="called"></div>
+
+</div>
+
+<button class="secondary" onclick="newRound()">
+
+Start New Round
+
+</button>
+
+<p>
+
+<a href="index.html">Open Player Card</a>
+
+</p>
+
+<footer>Created by ICanMakeThat</footer>
+
+</main>
+
+<script>
+
+const questions = [
+
+["Who built the ark?",
+
+"Noah","Genesis 6:14"],
+
+["Who led the Israelites out of Egypt?",
+
+"Moses","Exodus 3:10"],
+
+["Who defeated Goliath?",
+
+"David","1 Samuel 17:50"],
+
+["What giant challenged the Israelites?",
+
+"Goliath","1 Samuel 17:4"],
+
+["Which queen risked her life to save her people?",
+
+"Esther","Esther 4:16"],
+
+["Who told Naomi that her people would be her people?",
+
+"Ruth","Ruth 1:16"],
+
+["Who was thrown into the lions' den?",
+
+"Daniel","Daniel 6:16"],
+
+["Who was swallowed by a great fish?",
+
+"Jonah","Jonah 1:17"],
+
+["Who was promised descendants as numerous as the stars?",
+
+"Abraham","Genesis 15:5-6"],
+
+["Who was Abraham's wife and Isaac's mother?",
+
+"Sarah","Genesis 21:2-3"],
+
+["Who was sold by his brothers and later governed Egypt?",
+
+"Joseph","Genesis 37:28; 41:41"],
+
+["Who was the mother of Jesus?",
+
+"Mary","Luke 1:30-31"],
+
+["Who turned water into wine?",
+
+"Jesus","John 2:1-11"],
+
+["Which disciple denied Jesus three times?",
+
+"Peter","Matthew 26:69-75"],
+
+["Which apostle was formerly known as Saul?",
+
+"Paul","Acts 13:9"],
+
+["Who baptized Jesus in the Jordan River?",
+
+"John","Matthew 3:13-17"],
+
+["Who led Israel after Moses died?",
+
+"Joshua","Joshua 1:1-2"],
+
+["Who lost his strength after his hair was cut?",
+
+"Samson","Judges 16:19"],
+
+["Which king asked God for wisdom?",
+
+"Solomon","1 Kings 3:9-12"],
+
+["Which prophet challenged the prophets of Baal on Mount Carmel?",
+
+"Elijah","1 Kings 18:20-39"],
+
+["Who was the first man?",
+
+"Adam","Genesis 2:7; 3:17"],
+
+["Who was called the mother of all living?",
+
+"Eve","Genesis 3:20"],
+
+["Who was the promised son of Abraham and Sarah?",
+
+"Isaac","Genesis 21:1-3"],
+
+["Whose name was changed to Israel?",
+
+"Jacob","Genesis 32:28"],
+
+["In which town was Jesus born?",
+
+"Bethlehem","Matthew 2:1"],
+
+["In which city did the disciples gather at Pentecost?",
+
+"Jerusalem","Acts 1:12; 2:1-5"],
+
+["Which river was Jesus baptized in?",
+
+"Jordan","Mark 1:9"],
+
+["What set of laws did God give Moses on Mount Sinai?",
+
+"Ten Commandments","Exodus 20:1-17; 34:28"],
+
+["Through what miraculous sight did God speak to Moses?",
+
+"Burning Bush","Exodus 3:2-4"],
+
+["Which sea did the Israelites cross when escaping Egypt?",
+
+"Red Sea","Exodus 14:21-22; 15:4"],
+
+["What vessel carried Noah, his family and the animals?",
+
+"Noah's Ark","Genesis 7:7-9"],
+
+["What food did God provide in the wilderness?",
+
+"Manna","Exodus 16:31"],
+
+["What was the name of the garden where Adam and Eve lived?",
+
+"Garden of Eden","Genesis 2:8"],
+
+["What is the assurance of things hoped for?",
+
+"Faith","Hebrews 11:1"],
+
+["By what are we saved through faith?",
+
+"Grace","Ephesians 2:8"],
+
+["What does God desire rather than sacrifice in Matthew 9:13?",
+
+"Mercy","Matthew 9:13"],
+
+["What are believers instructed to do without ceasing?",
+
+"Prayer","1 Thessalonians 5:17"],
+
+["What do we practice when we pardon someone who wronged us?",
+
+"Forgiveness","Colossians 3:13"],
+
+["Who descended upon the believers at Pentecost?",
+
+"Holy Spirit","Acts 2:1-4"],
+
+["What were the followers and students of Jesus called?",
+
+"Disciples","Matthew 10:1"],
+
+["Who did Jesus raise after four days in the tomb?",
+
+"Lazarus","John 11:39-44"],
+
+["Which woman served as a prophetess and judge of Israel?",
+
+"Deborah","Judges 4:4"],
+
+["Who hid the Israelite spies in Jericho?",
+
+"Rahab","Joshua 2:1-6"],
+
+["Who defeated the Midianites with only 300 men?",
+
+"Gideon","Judges 7:7"],
+
+["Who endured great suffering and loss and still worshiped God?",
+
+"Job","Job 1:20-22"],
+
+["Which prophet said, Here am I; send me?",
+
+"Isaiah","Isaiah 6:8"],
+
+["Which disciple was a tax collector before following Jesus?",
+
+"Matthew","Matthew 9:9"],
+
+["Which Gospel comes immediately after Matthew?",
+
+"Mark","New Testament Gospel order"],
+
+["Which Gospel comes immediately before John?",
+
+"Luke","New Testament Gospel order"]
+
+];
+
+let deck = [];
+
+let position = 0;
+
+let called = new Set();
+
+function shuffle(items) {
+
+  const result = [...items];
+
+  for(let i = result.length - 1; i > 0; i--) {
+
+    const j = Math.floor(Math.random() * (i + 1));
+
+    [result[i], result[j]] =
+
+    [result[j], result[i]];
+
+  }
+
+  return result;
+
+}
+
+function startRound() {
+
+  deck = shuffle(questions);
+
+  position = 0;
+
+  called = new Set();
+
+  showQuestion();
+
+  updateCalled();
+
+}
+
+function showQuestion() {
+
+  const current = deck[position];
+
+  document.getElementById("progress").textContent =
+
+  "Question " + (position + 1) + " of " + deck.length;
+
+  document.getElementById("question").textContent =
+
+  current[0];
+
+  document.getElementById("answer").textContent =
+
+  current[1];
+
+  document.getElementById("scripture").textContent =
+
+  current[2];
+
+  const revealed = called.has(current[1]);
+
+  document.getElementById("answerArea").hidden =
+
+  !revealed;
+
+  document.getElementById("reveal").disabled =
+
+  revealed;
+
+  document.getElementById("previous").disabled =
+
+  position === 0;
+
+  document.getElementById("next").disabled =
+
+  !revealed || position === deck.length - 1;
+
+}
+
+function revealAnswer() {
+
+  const current = deck[position];
+
+  called.add(current[1]);
+
+  showQuestion();
+
+  updateCalled();
+
+}
+
+function move(direction) {
+
+  const target = position + direction;
+
+  if(target >= 0 && target < deck.length) {
+
+    position = target;
+
+    showQuestion();
+
+  }
+
+}
+
+function updateCalled() {
+
+  const container = document.getElementById("called");
+
+  container.innerHTML = "";
+
+  called.forEach(answer => {
+
+    const item = document.createElement("span");
+
+    item.className = "word";
+
+    item.textContent = answer;
+
+    container.appendChild(item);
+
+  });
+
+  document.getElementById("count").textContent =
+
+  called.size + " of " + questions.length + " answers called";
+
+}
+
+function newRound() {
+
+  if(confirm("Start a new round and clear all called answers?")) {
+
+    startRound();
+
+  }
+
+}
+
+startRound();
+
+</script>
+
+</body>
+
+</html>
