@@ -1282,6 +1282,524 @@ try {
 
 }
 
+
+/* BIBLE BINGO WINNER VERIFICATION */
+
+const winnerBox = document.createElement("section");
+
+winnerBox.className = "panel";
+
+winnerBox.hidden = true;
+
+winnerBox.style.border = "2px solid #d9b75f";
+
+$("questionPanel").before(winnerBox);
+
+let watchedGame = "";
+
+let stopWatchingClaims = null;
+
+let winnerData = null;
+
+const bingoLines = [];
+
+for (let i = 0; i < 5; i++) {
+
+  bingoLines.push(
+
+    [0,1,2,3,4].map(j => i*5+j)
+
+  );
+
+  bingoLines.push(
+
+    [0,1,2,3,4].map(j => j*5+i)
+
+  );
+
+}
+
+bingoLines.push([0,6,12,18,24]);
+
+bingoLines.push([4,8,12,16,20]);
+
+function verifyClaim(data,id) {
+
+  try {
+
+    const card = JSON.parse(data.cards[id]);
+
+    const marks = JSON.parse(
+
+      data.claims[id].marked
+
+    );
+
+    const allowed = new Set(
+
+      questions.map(q => q[1])
+
+    );
+
+    const calledAnswers = new Set(
+
+      Object.values(data.state.called || {})
+
+    );
+
+    if (!data.players?.[id]) return null;
+
+    if (
+
+      !Array.isArray(card) ||
+
+      card.length !== 25 ||
+
+      card[12] !== "FREE" ||
+
+      new Set(card).size !== 25 ||
+
+      !card.every((word,i) =>
+
+        i === 12 || allowed.has(word)
+
+      )
+
+    ) return null;
+
+    if (
+
+      !Array.isArray(marks) ||
+
+      marks.length !== 25 ||
+
+      !marks.every(v => typeof v === "boolean") ||
+
+      marks[12] !== true
+
+    ) return null;
+
+    const winning = bingoLines.find(line =>
+
+      line.every(i =>
+
+        i === 12 ||
+
+        (marks[i] && calledAnswers.has(card[i]))
+
+      )
+
+    );
+
+    if (!winning) return null;
+
+    return {card,marks,winning};
+
+  } catch {
+
+    return null;
+
+  }
+
+}
+
+function addWinnerText(parent,text,tag="p") {
+
+  const element = document.createElement(tag);
+
+  element.textContent = text;
+
+  parent.appendChild(element);
+
+  return element;
+
+}
+
+function drawWinnerPanel() {
+
+  winnerBox.hidden = !state || !gameCode;
+
+  if (winnerBox.hidden) return;
+
+  winnerBox.replaceChildren();
+
+  addWinnerText(
+
+    winnerBox,
+
+    "Bingo Winner Center",
+
+    "h2"
+
+  );
+
+  if (!winnerData) {
+
+    addWinnerText(
+
+      winnerBox,
+
+      "Connecting to winner verification..."
+
+    );
+
+    return;
+
+  }
+
+  const data = winnerData;
+
+  const winners = data.state?.winners || {};
+
+  const claims = Object.entries(
+
+    data.claims || {}
+
+  ).filter(([id]) => !winners[id]);
+
+  addWinnerText(
+
+    winnerBox,
+
+    claims.length + " pending Bingo claims"
+
+  );
+
+  if (!claims.length) {
+
+    addWinnerText(
+
+      winnerBox,
+
+      "Waiting for someone to get BINGO!"
+
+    );
+
+  }
+
+  claims.forEach(([id,claim]) => {
+
+    const name =
+
+      data.players?.[id]?.name || "Unknown player";
+
+    const verified = verifyClaim(data,id);
+
+    const panel = document.createElement("div");
+
+    panel.style.padding = "16px";
+
+    panel.style.margin = "15px 0";
+
+    panel.style.border = "1px solid #c7b68d";
+
+    panel.style.borderRadius = "10px";
+
+    addWinnerText(panel,name,"h3");
+
+    addWinnerText(
+
+      panel,
+
+      verified
+
+        ? "VALID BINGO!"
+
+        : "Claim could not be verified."
+
+    );
+
+    if (verified) {
+
+      const grid = document.createElement("div");
+
+      grid.style.display = "grid";
+
+      grid.style.gridTemplateColumns =
+
+        "repeat(5,minmax(0,1fr))";
+
+      grid.style.gap = "4px";
+
+      verified.card.forEach((word,i) => {
+
+        const cell = document.createElement("div");
+
+        cell.textContent = word;
+
+        cell.style.padding = "8px 2px";
+
+        cell.style.minHeight = "45px";
+
+        cell.style.display = "grid";
+
+        cell.style.placeItems = "center";
+
+        cell.style.fontSize = "11px";
+
+        cell.style.overflowWrap = "anywhere";
+
+        cell.style.border = "1px solid #c7b68d";
+
+        const gold = verified.winning.includes(i);
+
+        const marked = verified.marks[i];
+
+        cell.style.background = gold
+
+          ? "#d9b75f"
+
+          : marked
+
+            ? "#243e32"
+
+            : "#ffffff";
+
+        cell.style.color =
+
+          marked && !gold
+
+            ? "#ffffff"
+
+            : "#243e32";
+
+        grid.appendChild(cell);
+
+      });
+
+      panel.appendChild(grid);
+
+    }
+
+    const approve = document.createElement("button");
+
+    approve.textContent = "Approve Winner";
+
+    approve.className = "gold";
+
+    approve.disabled =
+
+      busy ||
+
+      !verified ||
+
+      state.status !== "active";
+
+    approve.onclick = () => perform(async () => {
+
+      const code = gameCode;
+
+      const snapshot = await get(
+
+        ref(db,"games/"+code)
+
+      );
+
+      const fresh = snapshot.val();
+
+      if (
+
+        gameCode !== code ||
+
+        fresh?.state?.status !== "active" ||
+
+        !verifyClaim(fresh,id)
+
+      ) {
+
+        throw new Error(
+
+          "This Bingo claim is no longer valid."
+
+        );
+
+      }
+
+      if (fresh.state.winners?.[id]) return;
+
+      if (!confirm("Approve this Bingo winner?")) return;
+
+      const winnerName = fresh.players[id].name;
+
+      await saveState({
+
+        ...fresh.state,
+
+        winners: {
+
+          ...(fresh.state.winners || {}),
+
+          [id]: {
+
+            name: winnerName,
+
+            approvedAt: Date.now()
+
+          }
+
+        }
+
+      });
+
+      message(
+
+        "Congratulations, "+winnerName+"! BINGO!"
+
+      );
+
+    });
+
+    const reject = document.createElement("button");
+
+    reject.textContent = "Reject Claim";
+
+    reject.className = "secondary";
+
+    reject.disabled =
+
+      busy || state.status !== "active";
+
+    reject.onclick = () => perform(async () => {
+
+      if (!confirm("Reject this Bingo claim?")) return;
+
+      await set(
+
+        ref(db,"games/"+gameCode+"/claims/"+id),
+
+        null
+
+      );
+
+      message(
+
+        "Claim rejected. Player may try again."
+
+      );
+
+    });
+
+    panel.appendChild(approve);
+
+    panel.appendChild(reject);
+
+    winnerBox.appendChild(panel);
+
+  });
+
+  addWinnerText(
+
+    winnerBox,
+
+    "Approved Winners",
+
+    "h3"
+
+  );
+
+  const approved = Object.values(winners);
+
+  if (!approved.length) {
+
+    addWinnerText(
+
+      winnerBox,
+
+      "No winners announced yet."
+
+    );
+
+  }
+
+  approved.forEach(winner => {
+
+    addWinnerText(
+
+      winnerBox,
+
+      "★ "+winner.name
+
+    );
+
+  });
+
+}
+
+const originalHostRender = render;
+
+render = function() {
+
+  originalHostRender();
+
+  const nextGame =
+
+    typeof isHost === "function" &&
+
+    isHost() &&
+
+    state &&
+
+    gameCode
+
+      ? gameCode
+
+      : "";
+
+  if (nextGame !== watchedGame) {
+
+    if (stopWatchingClaims) {
+
+      stopWatchingClaims();
+
+    }
+
+    stopWatchingClaims = null;
+
+    watchedGame = nextGame;
+
+    winnerData = null;
+
+    if (nextGame) {
+
+      stopWatchingClaims = onValue(
+
+        ref(db,"games/"+nextGame),
+
+        snapshot => {
+
+          if (watchedGame !== nextGame) return;
+
+          winnerData = snapshot.val();
+
+          drawWinnerPanel();
+
+        },
+
+        error => {
+
+          message(
+
+            "Winner verification error: "+
+
+            error.message
+
+          );
+
+        }
+
+      );
+
+    }
+
+  }
+
+  drawWinnerPanel();
+
+};
+
+render();
+
+/* END WINNER VERIFICATION */
 </script>
 
 </body>
