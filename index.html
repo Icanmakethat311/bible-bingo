@@ -76,7 +76,7 @@ h1 {
 
   display: grid;
 
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(5,1fr);
 
   gap: 5px;
 
@@ -106,7 +106,7 @@ h1 {
 
   border-radius: 7px;
 
-  font-size: clamp(10px, 3vw, 15px);
+  font-size: clamp(10px,3vw,15px);
 
   font-weight: bold;
 
@@ -164,9 +164,37 @@ h1 {
 
 }
 
+#bingoButton {
+
+  width: 100%;
+
+  background: #d9b75f;
+
+  color: #243e32;
+
+  border: none;
+
+  border-radius: 10px;
+
+  padding: 20px;
+
+  font-size: 28px;
+
+  font-weight: bold;
+
+  cursor: pointer;
+
+}
+
+#bingoButton:disabled {
+
+  opacity: 0.6;
+
+}
+
 #message {
 
-  min-height: 40px;
+  min-height: 30px;
 
   font-size: 20px;
 
@@ -194,25 +222,27 @@ h1 {
 
 }
 
-#connection {
+#connection, #called, #notice {
 
-  font-size: 13px;
-
-}
-
-#called {
-
-  font-size: 13px;
+  font-size: 14px;
 
   line-height: 1.8;
 
 }
 
-#notice {
+#winnerPanel {
 
-  min-height: 20px;
+  border: 2px solid #d9b75f;
 
-  font-size: 14px;
+}
+
+#winnerNames {
+
+  font-family: Georgia, serif;
+
+  font-size: 26px;
+
+  color: #8b651e;
 
 }
 
@@ -251,6 +281,16 @@ FAITH • FELLOWSHIP • FUN
 <p id="connection">Loading...</p>
 
 <p id="player"></p>
+
+<section id="winnerPanel" class="panel" hidden>
+
+<h2>Congratulations!</h2>
+
+<div id="winnerNames"></div>
+
+<p>Celebrating our Bingo winners!</p>
+
+</section>
 
 <section id="livePanel" class="panel" hidden>
 
@@ -295,6 +335,14 @@ Waiting for the host...
 <p id="notice" role="status"></p>
 
 <p id="message" aria-live="polite"></p>
+
+<button id="bingoButton" hidden>
+
+BINGO!
+
+</button>
+
+<p id="claimStatus" role="status"></p>
 
 </div>
 
@@ -362,11 +410,7 @@ const words = [
 
 ];
 
-const params = new URLSearchParams(
-
-  window.location.search
-
-);
+const params = new URLSearchParams(location.search);
 
 const gameCode = (
 
@@ -384,23 +428,27 @@ let called = new Set();
 
 let active = false;
 
+let connected = false;
+
+let submitted = false;
+
+let submitting = false;
+
 let storageKey = "";
+
+let playerId = "";
+
+let claimRef;
+
+let firebase;
 
 const lines = [];
 
 for (let i = 0; i < 5; i++) {
 
-  lines.push(
+  lines.push([0,1,2,3,4].map(j => i*5+j));
 
-    [0,1,2,3,4].map(j => i * 5 + j)
-
-  );
-
-  lines.push(
-
-    [0,1,2,3,4].map(j => j * 5 + i)
-
-  );
+  lines.push([0,1,2,3,4].map(j => j*5+i));
 
 }
 
@@ -412,17 +460,13 @@ function generateCard() {
 
   const shuffled = [...words];
 
-  for (let i = shuffled.length - 1; i > 0; i--) {
+  for (let i = shuffled.length-1; i > 0; i--) {
 
-    const j = Math.floor(
+    const j = Math.floor(Math.random()*(i+1));
 
-      Math.random() * (i + 1)
+    [shuffled[i],shuffled[j]] =
 
-    );
-
-    [shuffled[i], shuffled[j]] =
-
-      [shuffled[j], shuffled[i]];
+      [shuffled[j],shuffled[i]];
 
   }
 
@@ -434,7 +478,23 @@ function generateCard() {
 
   marked[12] = true;
 
-  saveCard();
+}
+
+function validCard(value) {
+
+  return Array.isArray(value) &&
+
+    value.length === 25 &&
+
+    value[12] === "FREE" &&
+
+    new Set(value).size === 25 &&
+
+    value.every((word,i) =>
+
+      i === 12 || words.includes(word)
+
+    );
 
 }
 
@@ -448,7 +508,7 @@ function saveCard() {
 
       storageKey,
 
-      JSON.stringify({ card, marked })
+      JSON.stringify({card,marked})
 
     );
 
@@ -456,7 +516,7 @@ function saveCard() {
 
     $("notice").textContent =
 
-      "Card storage unavailable. Avoid refreshing.";
+      "Local storage unavailable.";
 
   }
 
@@ -476,19 +536,7 @@ function restoreCard() {
 
       saved &&
 
-      Array.isArray(saved.card) &&
-
-      saved.card.length === 25 &&
-
-      saved.card[12] === "FREE" &&
-
-      new Set(saved.card).size === 25 &&
-
-      saved.card.every(
-
-        (word,i) => i === 12 || words.includes(word)
-
-      ) &&
+      validCard(saved.card) &&
 
       Array.isArray(saved.marked) &&
 
@@ -498,11 +546,7 @@ function restoreCard() {
 
       card = saved.card;
 
-      marked = saved.marked.map(
-
-        value => value === true
-
-      );
+      marked = saved.marked.map(v => v === true);
 
       marked[12] = true;
 
@@ -513,6 +557,22 @@ function restoreCard() {
   } catch {}
 
   return false;
+
+}
+
+function winningLines() {
+
+  return lines.filter(line =>
+
+    line.every(i =>
+
+      i === 12 ||
+
+      (marked[i] && (!live || called.has(card[i])))
+
+    )
+
+  );
 
 }
 
@@ -546,7 +606,7 @@ function renderBoard() {
 
     button.setAttribute(
 
-      "aria-pressed", String(marked[i])
+      "aria-pressed",String(marked[i])
 
     );
 
@@ -554,11 +614,11 @@ function renderBoard() {
 
       if (i === 12) return;
 
-      if (live && !active) {
+      if (live && (!active || !connected)) {
 
         $("notice").textContent =
 
-          "The game is not currently active.";
+          "Waiting for an active connection.";
 
         return;
 
@@ -598,23 +658,19 @@ function checkBingo() {
 
     document.querySelectorAll(".cell");
 
-  cells.forEach(
+  cells.forEach(cell =>
 
-    cell => cell.classList.remove("winner")
-
-  );
-
-  const wins = lines.filter(
-
-    line => line.every(i => marked[i])
+    cell.classList.remove("winner")
 
   );
 
-  wins.forEach(
+  const wins = winningLines();
 
-    line => line.forEach(
+  wins.forEach(line =>
 
-      i => cells[i].classList.add("winner")
+    line.forEach(i =>
+
+      cells[i].classList.add("winner")
 
     )
 
@@ -622,15 +678,95 @@ function checkBingo() {
 
   $("message").textContent = wins.length
 
-    ? live
-
-      ? "BINGO! Notify your host!"
-
-      : "BINGO! Congratulations!"
+    ? "BINGO!"
 
     : "";
 
+  $("bingoButton").hidden =
+
+    !live || !active || submitted || !wins.length;
+
+  $("bingoButton").disabled =
+
+    !connected || submitting;
+
 }
+
+async function submitBingo() {
+
+  if (
+
+    !active ||
+
+    !connected ||
+
+    submitted ||
+
+    submitting ||
+
+    !winningLines().length
+
+  ) return;
+
+  submitting = true;
+
+  $("bingoButton").disabled = true;
+
+  $("claimStatus").textContent =
+
+    "Submitting your Bingo claim...";
+
+  try {
+
+    await firebase.set(claimRef,{
+
+      marked: JSON.stringify(
+
+        marked.map((value,i) =>
+
+          i === 12 ||
+
+          (value && called.has(card[i]))
+
+        )
+
+      ),
+
+      submittedAt: firebase.serverTimestamp()
+
+    });
+
+    submitted = true;
+
+    $("claimStatus").textContent =
+
+      "Bingo submitted! Waiting for host approval.";
+
+  } catch {
+
+    try {
+
+      const existing = await firebase.get(claimRef);
+
+      submitted = existing.exists();
+
+    } catch {}
+
+    $("claimStatus").textContent = submitted
+
+      ? "Bingo already submitted."
+
+      : "Unable to submit. Please try again.";
+
+  }
+
+  submitting = false;
+
+  checkBingo();
+
+}
+
+$("bingoButton").onclick = submitBingo;
 
 function updateGame(snapshot) {
 
@@ -646,9 +782,7 @@ function updateGame(snapshot) {
 
     $("answerArea").hidden = true;
 
-    $("connection").textContent =
-
-      "Return to the lobby.";
+    checkBingo();
 
     return;
 
@@ -669,6 +803,48 @@ function updateGame(snapshot) {
       ? [...called].join(" • ")
 
       : "No answers called yet.";
+
+  const winners = Object.values(
+
+    state.winners || {}
+
+  ).filter(w =>
+
+    w && typeof w.name === "string"
+
+  );
+
+  $("winnerPanel").hidden =
+
+    winners.length === 0;
+
+  $("winnerNames").replaceChildren();
+
+  winners.forEach(w => {
+
+    const name = document.createElement("p");
+
+    name.textContent = w.name;
+
+    $("winnerNames").appendChild(name);
+
+  });
+
+  if (
+
+    state.winners &&
+
+    state.winners[playerId]
+
+  ) {
+
+    submitted = true;
+
+    $("claimStatus").textContent =
+
+      "Your BINGO has been approved!";
+
+  }
 
   if (state.status === "waiting") {
 
@@ -694,7 +870,7 @@ function updateGame(snapshot) {
 
     $("progress").textContent =
 
-      "Question " + (state.position + 1) +
+      "Question " + (state.position+1) +
 
       " of " + words.length;
 
@@ -716,13 +892,11 @@ function updateGame(snapshot) {
 
   }
 
-  marked = marked.map(
+  marked = marked.map((value,i) =>
 
-    (value,i) =>
+    i === 12 ||
 
-      i === 12 ||
-
-      (value && called.has(card[i]))
+    (value && called.has(card[i]))
 
   );
 
@@ -740,37 +914,25 @@ async function startLiveGame() {
 
   }
 
+  firebase = await import("./firebase.js");
+
   const {
 
-    auth,
-
-    db,
-
-    ref,
-
-    get,
-
-    onValue,
+    auth,db,ref,get,set,onValue,
 
     onAuthStateChanged
 
-  } = await import("./firebase.js");
+  } = firebase;
 
   await new Promise(resolve => {
 
-    const stop = onAuthStateChanged(
+    const stop = onAuthStateChanged(auth,() => {
 
-      auth,
+      resolve();
 
-      () => {
+      queueMicrotask(() => stop());
 
-        resolve();
-
-        queueMicrotask(() => stop());
-
-      }
-
-    );
+    });
 
   });
 
@@ -786,17 +948,15 @@ async function startLiveGame() {
 
   }
 
-  const playerRef = ref(
+  playerId = user.uid;
 
-    db,
+  const base = "games/" + gameCode;
 
-    "games/" + gameCode +
+  const playerSnapshot = await get(
 
-    "/players/" + user.uid
+    ref(db,base+"/players/"+playerId)
 
   );
-
-  const playerSnapshot = await get(playerRef);
 
   if (!playerSnapshot.exists()) {
 
@@ -814,15 +974,117 @@ async function startLiveGame() {
 
   storageKey =
 
-    "bibleBingoCard:" +
-
-    gameCode + ":" + user.uid;
+    "bibleBingoCard:"+gameCode+":"+playerId;
 
   if (!restoreCard()) generateCard();
 
+  const cardRef = ref(
+
+    db,base+"/cards/"+playerId
+
+  );
+
+  const stateRef = ref(db,base+"/state");
+
+  const stateSnapshot = await get(stateRef);
+
+  const cardSnapshot = await get(cardRef);
+
+  if (cardSnapshot.exists()) {
+
+    const storedCard = JSON.parse(
+
+      cardSnapshot.val()
+
+    );
+
+    if (!validCard(storedCard)) {
+
+      throw new Error("Invalid saved card.");
+
+    }
+
+    if (
+
+      JSON.stringify(card) !==
+
+      JSON.stringify(storedCard)
+
+    ) {
+
+      marked = Array(25).fill(false);
+
+      marked[12] = true;
+
+    }
+
+    card = storedCard;
+
+  } else {
+
+    if (
+
+      !stateSnapshot.exists() ||
+
+      stateSnapshot.val().status !== "active"
+
+    ) {
+
+      throw new Error(
+
+        "Game is not active. Return to the lobby."
+
+      );
+
+    }
+
+    try {
+
+      await set(cardRef,JSON.stringify(card));
+
+    } catch (error) {
+
+      const existing = await get(cardRef);
+
+      if (!existing.exists()) throw error;
+
+      const storedCard = JSON.parse(existing.val());
+
+      if (!validCard(storedCard)) throw error;
+
+      card = storedCard;
+
+      marked = Array(25).fill(false);
+
+      marked[12] = true;
+
+    }
+
+  }
+
+  saveCard();
+
+  claimRef = ref(
+
+    db,base+"/claims/"+playerId
+
+  );
+
+  const oldClaim = await get(claimRef);
+
+  submitted = oldClaim.exists();
+
+  if (submitted) {
+
+    $("claimStatus").textContent =
+
+      "Bingo already submitted.";
+
+  }
+
   $("gameCode").textContent =
 
-    "GAME CODE: " + gameCode;
+    "GAME CODE: "+gameCode;
 
   $("connection").textContent =
 
@@ -834,43 +1096,61 @@ async function startLiveGame() {
 
   $("history").hidden = false;
 
-  renderBoard();
+  updateGame(stateSnapshot);
 
-  onValue(
+  onValue(stateRef,updateGame,error => {
 
-    ref(db, "games/" + gameCode + "/state"),
+    active = false;
 
-    updateGame,
+    $("connection").textContent =
 
-    error => {
+      "Connection error: "+error.message;
 
-      active = false;
+    checkBingo();
 
-      $("connection").textContent =
+  });
 
-        "Connection error: " + error.message;
+  onValue(ref(db,".info/connected"),snapshot => {
+
+    connected = snapshot.val() === true;
+
+    $("connection").textContent = connected
+
+      ? "Connected to live game"
+
+      : "Reconnecting...";
+
+    checkBingo();
+
+  });
+
+  onValue(claimRef,snapshot => {
+
+    submitted = snapshot.exists();
+
+    if (submitted) {
+
+      if (
+
+        !$("claimStatus").textContent.includes(
+
+          "approved"
+
+        )
+
+      ) {
+
+        $("claimStatus").textContent =
+
+          "Bingo submitted! Waiting for host approval.";
+
+      }
 
     }
 
-  );
+    checkBingo();
 
-  onValue(
-
-    ref(db, ".info/connected"),
-
-    snapshot => {
-
-      $("connection").textContent =
-
-        snapshot.val()
-
-          ? "Connected to live game"
-
-          : "Reconnecting...";
-
-    }
-
-  );
+  });
 
 }
 
